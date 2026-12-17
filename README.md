@@ -20,29 +20,49 @@ The build script automatically installs `minify-html` with pip if it is not alre
 
 ## Configuration
 
-Add `esptemplate-dir` to every PlatformIO environment that should generate templates:
+Create a JSON configuration file in your project root, for example `esptemplate.json`:
+
+```json
+{
+  "$schema": "https://raw.githubusercontent.com/matteolutz/ESPTemplate/refs/heads/main/config-schema.json",
+  "templates": "web"
+}
+```
+
+The `templates` path is relative to the PlatformIO project root. With the example above, put templates in the project's `web` directory. Only `.html` files directly inside this directory are processed.
+
+Tell PlatformIO where to find the configuration file:
 
 ```ini
-[env:esp32dev]
-platform = espressif32
-board = esp32dev
-framework = arduino
-esptemplate-dir = web
+[env]
+esptemplate-config = esptemplate.json
 ```
 
-`esptemplate-dir` is relative to the project's `src` directory. For example, `web` refers to `src/web`. Template files must use the `.html` extension.
+The config file must include the required `templates` property. It also supports these optional properties:
 
-ESPTemplate processes the templates before compilation and writes generated output to:
+| Property       | Description                                                                                                                                 |
+| -------------- | ------------------------------------------------------------------------------------------------------------------------------------------- |
+| `preScript`    | Path to a PlatformIO Python script to run before templates are built. Relative to the project root.                                         |
+| `htmlMinifier` | Custom command used to minify each template instead of the built-in minifier. Use `{file}` where the template file path should be inserted. |
 
-```text
-src/html_templates.h
+For example:
+
+```json
+{
+  "$schema": "https://raw.githubusercontent.com/matteolutz/ESPTemplate/refs/heads/main/config-schema.json",
+  "templates": "web",
+  "preScript": "scripts/prepare_templates.py",
+  "htmlMinifier": "my-html-minifier {file}"
+}
 ```
 
-Do not edit `html_templates.h` directly. It is recreated during the build.
+If `htmlMinifier` is omitted, ESPTemplate uses `minify-html` (installing it in the PlatformIO Python environment if necessary). The JSON schema is available at [config-schema.json](config-schema.json).
+
+ESPTemplate generates `include/html_templates.h` during the build. Include this generated header in your code; do not edit it directly, as it is recreated during the build.
 
 ## Define a template
 
-Create `src/web/index.html`:
+Create `web/index.html`:
 
 ```html
 <!doctype html>
@@ -73,7 +93,7 @@ Supported placeholder types:
 | `{{UINT:NAME}}`   | `uint32_t`                    | unsigned integer                                  |
 | `{{FLOAT:NAME}}`  | `float`                       | floating-point number                             |
 | `{{BOOL:NAME}}`   | `bool`                        | `true` or `false`                                 |
-| `{{COLOR:NAME}}`  | `uint32_t`                    | six-digit uppercase `#RRGGBB` color                    |
+| `{{COLOR:NAME}}`  | `uint32_t`                    | six-digit uppercase `#RRGGBB` color               |
 | `{{STREAM:NAME}}` | `esptemplate::StreamCallback` | writes callback output to the same `Print` writer |
 
 The same placeholder name may appear multiple times. Its argument is generated once and reused at every occurrence. A name used with two different types causes a build error.
@@ -107,8 +127,8 @@ void loop()
 The generated function name is based on the template filename:
 
 ```text
-src/web/index.html  ->  render_INDEX_HTML(...)
-src/web/user_card.html  ->  render_USER_CARD_HTML(...)
+web/index.html  ->  render_INDEX_HTML(...)
+web/user_card.html  ->  render_USER_CARD_HTML(...)
 ```
 
 Argument names are normalized to lowercase C++ parameters. For example:
@@ -232,7 +252,7 @@ esptemplate::TemplateValue::color(0xFF8800);
 
 ## Build behavior and limitations
 
-- Only template files directly inside `esptemplate-dir` are discovered.
+- Only `.html` files directly inside the configured `templates` directory are discovered.
 - HTML, CSS, and JavaScript are minified at build time.
 - Static text and tokens are stored in flash with `PROGMEM`.
 - Placeholder names must match `[A-Z][A-Z0-9_]*`.
