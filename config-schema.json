@@ -1,0 +1,24 @@
+{
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "$id": "https://matteolutz.de/ESPTemplate/schema.json",
+    "title": "ESPTemplate Configuration",
+    "description": "Configuration file schema ESPTemplate",
+    "type": "object",
+    "required": [
+        "templates"
+    ],
+    "properties": {
+        "templates": {
+            "type": "string",
+            "description": "Path to the template directory relative to the project root ($PROJECT_DIR)"
+        },
+        "preScript": {
+            "type": "string",
+            "description": "Python script to run before any templates are built"
+        },
+        "htmlMinifier": {
+            "type": "string",
+            "description": "Custom command for minifying HTML templates. This will be invoked for each template file path being inserted into {name}"
+        }
+    }
+}
