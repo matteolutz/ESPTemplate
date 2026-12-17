@@ -209,6 +209,8 @@ esptemplate::HttpStream response(client, 404, "text/plain");
 
 The stream sends a `Connection: close` header. Keep the client alive for the lifetime of the `HttpStream`: when the stream goes out of scope, its destructor flushes and stops the client. This makes a local stream in the request handler a convenient way to send the response and close the connection after rendering.
 
+For complete access-point web server examples using ESPTemplate, see [ESP32](examples/esp32_webserver/README.md) and [ESP8266](examples/esp8266_webserver/README.md).
+
 ## Direct runtime API
 
 Applications can also construct template tokens and values directly:
